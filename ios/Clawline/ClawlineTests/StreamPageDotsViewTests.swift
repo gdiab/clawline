@@ -492,12 +492,46 @@ struct StreamPageDotsViewTests {
         #expect(StreamPageDotsView.unreadEdgeBloomBlurRadius(colorScheme: .dark) == 4.5)
     }
 
-    @Test("T278: offscreen unread bloom source is inset from the capsule edge")
-    func offscreenUnreadBloomSourceInsetsTowardCapsuleInterior() {
-        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .leading, layoutDirection: .leftToRight) > 0)
-        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .trailing, layoutDirection: .leftToRight) < 0)
-        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .leading, layoutDirection: .rightToLeft) < 0)
-        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .trailing, layoutDirection: .rightToLeft) > 0)
+    @Test("T278: offscreen unread bloom is positioned inside the glass capsule")
+    func offscreenUnreadBloomStaysInsideCapsuleAfterBlur() {
+        let controlWidth = StreamPageDotsView.requiredControlWidth(
+            visibleDotCount: 11,
+            includesOverflowIndicators: true
+        )
+        let cases: [(HorizontalEdge, LayoutDirection)] = [
+            (.leading, .leftToRight),
+            (.trailing, .leftToRight),
+            (.leading, .rightToLeft),
+            (.trailing, .rightToLeft)
+        ]
+
+        for (edge, direction) in cases {
+            let sourceFrame = StreamPageDotsView.unreadEdgeBloomSourceFrame(
+                edge: edge,
+                layoutDirection: direction,
+                controlWidth: controlWidth
+            )
+            let visualBounds = StreamPageDotsView.unreadEdgeBloomVisualBounds(
+                edge: edge,
+                layoutDirection: direction,
+                controlWidth: controlWidth,
+                colorScheme: .dark
+            )
+
+            #expect(sourceFrame.minX > 0)
+            #expect(sourceFrame.maxX < controlWidth)
+            #expect(visualBounds.minX >= 0)
+            #expect(visualBounds.maxX <= controlWidth)
+            #expect(visualBounds.minY >= 0)
+            #expect(visualBounds.maxY <= StreamPageDotsView.controlHeight)
+
+            let capsuleInset = Self.capsuleHorizontalInset(at: visualBounds.minY)
+            if sourceFrame.midX < controlWidth / 2 {
+                #expect(visualBounds.minX >= capsuleInset)
+            } else {
+                #expect(visualBounds.maxX <= controlWidth - capsuleInset)
+            }
+        }
     }
 
     private struct RGB: Equatable {
@@ -522,5 +556,11 @@ struct StreamPageDotsViewTests {
 
     private static func rounded(_ value: CGFloat) -> CGFloat {
         (value * 100).rounded() / 100
+    }
+
+    private static func capsuleHorizontalInset(at y: CGFloat) -> CGFloat {
+        let radius = StreamPageDotsView.controlHeight / 2
+        let dy = abs(y - radius)
+        return radius - sqrt(max(0, (radius * radius) - (dy * dy)))
     }
 }

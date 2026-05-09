@@ -39,6 +39,8 @@ struct StreamPageDotsView: View {
     private static let minimumHitTargetHeight: CGFloat = 44
     private static let scrubTapSuppressionDuration: TimeInterval = 0.45
     private static let scrubWaveLiftPerScalePoint: CGFloat = 20
+    private static let unreadEdgeBloomSourceSize = CGSize(width: 14, height: 9)
+    private static let unreadEdgeBloomBorderClearance: CGFloat = 9
     static let controlHeight: CGFloat = 23
     static func unreadEdgeBloomBlurRadius(colorScheme: ColorScheme) -> CGFloat {
         colorScheme == .dark ? 4.5 : 4.0
@@ -46,15 +48,52 @@ struct StreamPageDotsView: View {
     static func unreadEdgeBloomOpacity(colorScheme: ColorScheme) -> Double {
         0.40
     }
-    static func unreadEdgeBloomOffset(edge: HorizontalEdge, layoutDirection: LayoutDirection) -> CGFloat {
-        let inset: CGFloat = 4
+    static func unreadEdgeBloomSourceFrame(
+        edge: HorizontalEdge,
+        layoutDirection: LayoutDirection,
+        controlWidth: CGFloat
+    ) -> CGRect {
+        let centerX = unreadEdgeBloomSourceCenterX(
+            edge: edge,
+            layoutDirection: layoutDirection,
+            controlWidth: controlWidth
+        )
+        return CGRect(
+            x: centerX - (unreadEdgeBloomSourceSize.width / 2),
+            y: (controlHeight - unreadEdgeBloomSourceSize.height) / 2,
+            width: unreadEdgeBloomSourceSize.width,
+            height: unreadEdgeBloomSourceSize.height
+        )
+    }
+    static func unreadEdgeBloomVisualBounds(
+        edge: HorizontalEdge,
+        layoutDirection: LayoutDirection,
+        controlWidth: CGFloat,
+        colorScheme: ColorScheme
+    ) -> CGRect {
+        unreadEdgeBloomSourceFrame(
+            edge: edge,
+            layoutDirection: layoutDirection,
+            controlWidth: controlWidth
+        )
+        .insetBy(
+            dx: -unreadEdgeBloomBlurRadius(colorScheme: colorScheme),
+            dy: -unreadEdgeBloomBlurRadius(colorScheme: colorScheme)
+        )
+    }
+    private static func unreadEdgeBloomSourceCenterX(
+        edge: HorizontalEdge,
+        layoutDirection: LayoutDirection,
+        controlWidth: CGFloat
+    ) -> CGFloat {
+        let nearEdgeCenter = unreadEdgeBloomBorderClearance + (unreadEdgeBloomSourceSize.width / 2)
         switch (edge, layoutDirection) {
         case (.leading, .leftToRight), (.trailing, .rightToLeft):
-            return inset
+            return nearEdgeCenter
         case (.trailing, .leftToRight), (.leading, .rightToLeft):
-            return -inset
+            return controlWidth - nearEdgeCenter
         @unknown default:
-            return edge == .leading ? inset : -inset
+            return edge == .leading ? nearEdgeCenter : controlWidth - nearEdgeCenter
         }
     }
 
@@ -321,7 +360,8 @@ struct StreamPageDotsView: View {
         Color.clear
             .frame(width: controlWidth, height: Self.controlHeight)
             .background {
-                unreadEdgeBloomOverlay
+                unreadEdgeBloomOverlay(controlWidth: controlWidth)
+                    .frame(width: controlWidth, height: Self.controlHeight)
                     .blur(radius: Self.unreadEdgeBloomBlurRadius(colorScheme: colorScheme))
                     .mask(Capsule())
                     .allowsHitTesting(false)
@@ -602,27 +642,28 @@ struct StreamPageDotsView: View {
         }
     }
 
-    private var unreadEdgeBloomOverlay: some View {
+    private func unreadEdgeBloomOverlay(controlWidth: CGFloat) -> some View {
         ZStack {
             if hasHiddenUnreadLeading {
-                edgeWarningBloom(edge: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                edgeWarningBloom(edge: .leading, controlWidth: controlWidth)
             }
             if hasHiddenUnreadTrailing {
-                edgeWarningBloom(edge: .trailing)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                edgeWarningBloom(edge: .trailing, controlWidth: controlWidth)
             }
         }
+        .frame(width: controlWidth, height: Self.controlHeight)
     }
 
-    private func edgeWarningBloom(edge: HorizontalEdge) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(warningBloomColor.opacity(Self.unreadEdgeBloomOpacity(colorScheme: colorScheme)))
-                .frame(width: 18, height: 16)
-        }
-        .frame(width: 20, height: 18)
-        .offset(x: Self.unreadEdgeBloomOffset(edge: edge, layoutDirection: layoutDirection))
+    private func edgeWarningBloom(edge: HorizontalEdge, controlWidth: CGFloat) -> some View {
+        let sourceFrame = Self.unreadEdgeBloomSourceFrame(
+            edge: edge,
+            layoutDirection: layoutDirection,
+            controlWidth: controlWidth
+        )
+        return RoundedRectangle(cornerRadius: 5, style: .continuous)
+            .fill(warningBloomColor.opacity(Self.unreadEdgeBloomOpacity(colorScheme: colorScheme)))
+            .frame(width: sourceFrame.width, height: sourceFrame.height)
+            .position(x: sourceFrame.midX, y: sourceFrame.midY)
     }
 
     static func scrubStartCandidateIndex(
