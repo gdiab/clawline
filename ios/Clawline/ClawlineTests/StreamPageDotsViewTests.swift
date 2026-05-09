@@ -543,6 +543,43 @@ struct StreamPageDotsViewTests {
         #expect(StreamPageDotsView.shouldRenderUnreadEdgeBloom(isScrubbing: true) == false)
     }
 
+    @Test("T278: foreground dot glow is clipped only by the resting capsule")
+    func foregroundDotGlowUsesRestingCapsuleClip() {
+        let controlWidth = StreamPageDotsView.requiredControlWidth(
+            visibleDotCount: 11,
+            includesOverflowIndicators: true
+        )
+        let capsuleBounds = StreamPageDotsView.unreadEdgeBloomCapsuleBounds(capsuleWidth: controlWidth)
+        let leadingWindow = Array(0...10)
+        let trailingWindow = Array(29...39)
+
+        let leadingCenterX = StreamPageDotsView.dotCenterX(
+            for: 0,
+            totalSessionCount: 40,
+            visibleDotIndices: leadingWindow,
+            fieldWidth: controlWidth
+        )!
+        let trailingCenterX = StreamPageDotsView.dotCenterX(
+            for: 39,
+            totalSessionCount: 40,
+            visibleDotIndices: trailingWindow,
+            fieldWidth: controlWidth
+        )!
+        let leadingGlowBounds = StreamPageDotsView.activeDotForegroundVisualBounds(
+            centerX: leadingCenterX,
+            colorScheme: .light
+        )
+        let trailingGlowBounds = StreamPageDotsView.activeDotForegroundVisualBounds(
+            centerX: trailingCenterX,
+            colorScheme: .light
+        )
+
+        #expect(leadingGlowBounds.minX < capsuleBounds.minX)
+        #expect(trailingGlowBounds.maxX > capsuleBounds.maxX)
+        #expect(StreamPageDotsView.shouldClipForegroundDotsToRestingCapsule(isScrubbing: false))
+        #expect(StreamPageDotsView.shouldClipForegroundDotsToRestingCapsule(isScrubbing: true) == false)
+    }
+
     private struct RGB: Equatable {
         let red: CGFloat
         let green: CGFloat

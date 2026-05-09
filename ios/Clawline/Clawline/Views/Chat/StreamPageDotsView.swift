@@ -111,6 +111,23 @@ struct StreamPageDotsView: View {
         !isScrubbing
     }
 
+    static func shouldClipForegroundDotsToRestingCapsule(isScrubbing: Bool) -> Bool {
+        !isScrubbing
+    }
+
+    static func activeDotForegroundVisualBounds(
+        centerX: CGFloat,
+        colorScheme: ColorScheme
+    ) -> CGRect {
+        let radius = (dotDiameter / 2) + StreamDotColor.activeOuterGlowRadius(colorScheme: colorScheme)
+        return CGRect(
+            x: centerX - radius,
+            y: (controlHeight / 2) - radius,
+            width: radius * 2,
+            height: radius * 2
+        )
+    }
+
     private var activeIndex: Int {
         sessionKeys.firstIndex(of: activeSessionKey) ?? 0
     }
@@ -363,11 +380,22 @@ struct StreamPageDotsView: View {
             dockChrome(capsuleWidth: capsuleWidth)
                 .frame(maxHeight: .infinity, alignment: .bottom)
 
-            dotRow
-                .frame(width: scrubFieldWidth, height: Self.controlHeight, alignment: .center)
-                .frame(maxHeight: .infinity, alignment: .bottom)
+            clippedForegroundDotRow(
+                dotRow
+                    .frame(width: scrubFieldWidth, height: Self.controlHeight, alignment: .center)
+            )
+            .frame(maxHeight: .infinity, alignment: .bottom)
         }
         .frame(width: scrubFieldWidth, height: Self.minimumHitTargetHeight, alignment: .bottom)
+    }
+
+    @ViewBuilder
+    private func clippedForegroundDotRow<Content: View>(_ content: Content) -> some View {
+        if Self.shouldClipForegroundDotsToRestingCapsule(isScrubbing: isScrubbing) {
+            content.clipShape(Capsule())
+        } else {
+            content
+        }
     }
 
     private func dockChrome(capsuleWidth: CGFloat) -> some View {
