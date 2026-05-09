@@ -51,16 +51,16 @@ struct StreamPageDotsView: View {
     static func unreadEdgeBloomSourceFrame(
         edge: HorizontalEdge,
         layoutDirection: LayoutDirection,
-        controlWidth: CGFloat
+        capsuleBounds: CGRect
     ) -> CGRect {
         let centerX = unreadEdgeBloomSourceCenterX(
             edge: edge,
             layoutDirection: layoutDirection,
-            controlWidth: controlWidth
+            capsuleBounds: capsuleBounds
         )
         return CGRect(
             x: centerX - (unreadEdgeBloomSourceSize.width / 2),
-            y: (controlHeight - unreadEdgeBloomSourceSize.height) / 2,
+            y: capsuleBounds.midY - (unreadEdgeBloomSourceSize.height / 2),
             width: unreadEdgeBloomSourceSize.width,
             height: unreadEdgeBloomSourceSize.height
         )
@@ -68,13 +68,13 @@ struct StreamPageDotsView: View {
     static func unreadEdgeBloomVisualBounds(
         edge: HorizontalEdge,
         layoutDirection: LayoutDirection,
-        controlWidth: CGFloat,
+        capsuleBounds: CGRect,
         colorScheme: ColorScheme
     ) -> CGRect {
         unreadEdgeBloomSourceFrame(
             edge: edge,
             layoutDirection: layoutDirection,
-            controlWidth: controlWidth
+            capsuleBounds: capsuleBounds
         )
         .insetBy(
             dx: -unreadEdgeBloomBlurRadius(colorScheme: colorScheme),
@@ -84,17 +84,30 @@ struct StreamPageDotsView: View {
     private static func unreadEdgeBloomSourceCenterX(
         edge: HorizontalEdge,
         layoutDirection: LayoutDirection,
-        controlWidth: CGFloat
+        capsuleBounds: CGRect
     ) -> CGFloat {
-        let nearEdgeCenter = unreadEdgeBloomBorderClearance + (unreadEdgeBloomSourceSize.width / 2)
+        let nearLeadingEdgeCenter = capsuleBounds.minX
+            + unreadEdgeBloomBorderClearance
+            + (unreadEdgeBloomSourceSize.width / 2)
+        let nearTrailingEdgeCenter = capsuleBounds.maxX
+            - unreadEdgeBloomBorderClearance
+            - (unreadEdgeBloomSourceSize.width / 2)
         switch (edge, layoutDirection) {
         case (.leading, .leftToRight), (.trailing, .rightToLeft):
-            return nearEdgeCenter
+            return nearLeadingEdgeCenter
         case (.trailing, .leftToRight), (.leading, .rightToLeft):
-            return controlWidth - nearEdgeCenter
+            return nearTrailingEdgeCenter
         @unknown default:
-            return edge == .leading ? nearEdgeCenter : controlWidth - nearEdgeCenter
+            return edge == .leading ? nearLeadingEdgeCenter : nearTrailingEdgeCenter
         }
+    }
+
+    static func unreadEdgeBloomCapsuleBounds(capsuleWidth: CGFloat) -> CGRect {
+        CGRect(x: 0, y: 0, width: capsuleWidth, height: controlHeight)
+    }
+
+    static func shouldRenderUnreadEdgeBloom(isScrubbing: Bool) -> Bool {
+        !isScrubbing
     }
 
     private var activeIndex: Int {
@@ -343,10 +356,10 @@ struct StreamPageDotsView: View {
     }
 
     private var controlBody: some View {
-        let controlWidth = baseControlWidth
+        let capsuleWidth = baseControlWidth
         let scrubFieldWidth = scrubMetrics.scrubFieldWidth
         return ZStack(alignment: .bottom) {
-            dockChrome(controlWidth: controlWidth)
+            dockChrome(capsuleWidth: capsuleWidth)
                 .frame(maxHeight: .infinity, alignment: .bottom)
 
             dotRow
@@ -356,12 +369,13 @@ struct StreamPageDotsView: View {
         .frame(width: scrubFieldWidth, height: Self.minimumHitTargetHeight, alignment: .bottom)
     }
 
-    private func dockChrome(controlWidth: CGFloat) -> some View {
-        Color.clear
-            .frame(width: controlWidth, height: Self.controlHeight)
+    private func dockChrome(capsuleWidth: CGFloat) -> some View {
+        let capsuleBounds = Self.unreadEdgeBloomCapsuleBounds(capsuleWidth: capsuleWidth)
+        return Color.clear
+            .frame(width: capsuleBounds.width, height: capsuleBounds.height)
             .background {
-                unreadEdgeBloomOverlay(controlWidth: controlWidth)
-                    .frame(width: controlWidth, height: Self.controlHeight)
+                unreadEdgeBloomOverlay(capsuleBounds: capsuleBounds)
+                    .frame(width: capsuleBounds.width, height: capsuleBounds.height)
                     .blur(radius: Self.unreadEdgeBloomBlurRadius(colorScheme: colorScheme))
                     .mask(Capsule())
                     .allowsHitTesting(false)
@@ -642,23 +656,25 @@ struct StreamPageDotsView: View {
         }
     }
 
-    private func unreadEdgeBloomOverlay(controlWidth: CGFloat) -> some View {
+    private func unreadEdgeBloomOverlay(capsuleBounds: CGRect) -> some View {
         ZStack {
-            if hasHiddenUnreadLeading {
-                edgeWarningBloom(edge: .leading, controlWidth: controlWidth)
-            }
-            if hasHiddenUnreadTrailing {
-                edgeWarningBloom(edge: .trailing, controlWidth: controlWidth)
+            if Self.shouldRenderUnreadEdgeBloom(isScrubbing: isScrubbing) {
+                if hasHiddenUnreadLeading {
+                    edgeWarningBloom(edge: .leading, capsuleBounds: capsuleBounds)
+                }
+                if hasHiddenUnreadTrailing {
+                    edgeWarningBloom(edge: .trailing, capsuleBounds: capsuleBounds)
+                }
             }
         }
-        .frame(width: controlWidth, height: Self.controlHeight)
+        .frame(width: capsuleBounds.width, height: capsuleBounds.height)
     }
 
-    private func edgeWarningBloom(edge: HorizontalEdge, controlWidth: CGFloat) -> some View {
+    private func edgeWarningBloom(edge: HorizontalEdge, capsuleBounds: CGRect) -> some View {
         let sourceFrame = Self.unreadEdgeBloomSourceFrame(
             edge: edge,
             layoutDirection: layoutDirection,
-            controlWidth: controlWidth
+            capsuleBounds: capsuleBounds
         )
         return RoundedRectangle(cornerRadius: 5, style: .continuous)
             .fill(warningBloomColor.opacity(Self.unreadEdgeBloomOpacity(colorScheme: colorScheme)))

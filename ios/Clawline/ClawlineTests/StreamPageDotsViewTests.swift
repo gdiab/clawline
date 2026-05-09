@@ -498,6 +498,7 @@ struct StreamPageDotsViewTests {
             visibleDotCount: 11,
             includesOverflowIndicators: true
         )
+        let capsuleBounds = StreamPageDotsView.unreadEdgeBloomCapsuleBounds(capsuleWidth: controlWidth)
         let cases: [(HorizontalEdge, LayoutDirection)] = [
             (.leading, .leftToRight),
             (.trailing, .leftToRight),
@@ -509,29 +510,35 @@ struct StreamPageDotsViewTests {
             let sourceFrame = StreamPageDotsView.unreadEdgeBloomSourceFrame(
                 edge: edge,
                 layoutDirection: direction,
-                controlWidth: controlWidth
+                capsuleBounds: capsuleBounds
             )
             let visualBounds = StreamPageDotsView.unreadEdgeBloomVisualBounds(
                 edge: edge,
                 layoutDirection: direction,
-                controlWidth: controlWidth,
+                capsuleBounds: capsuleBounds,
                 colorScheme: .dark
             )
 
-            #expect(sourceFrame.minX > 0)
-            #expect(sourceFrame.maxX < controlWidth)
-            #expect(visualBounds.minX >= 0)
-            #expect(visualBounds.maxX <= controlWidth)
-            #expect(visualBounds.minY >= 0)
-            #expect(visualBounds.maxY <= StreamPageDotsView.controlHeight)
+            #expect(sourceFrame.minX > capsuleBounds.minX)
+            #expect(sourceFrame.maxX < capsuleBounds.maxX)
+            #expect(visualBounds.minX >= capsuleBounds.minX)
+            #expect(visualBounds.maxX <= capsuleBounds.maxX)
+            #expect(visualBounds.minY >= capsuleBounds.minY)
+            #expect(visualBounds.maxY <= capsuleBounds.maxY)
 
             let capsuleInset = Self.capsuleHorizontalInset(at: visualBounds.minY)
-            if sourceFrame.midX < controlWidth / 2 {
-                #expect(visualBounds.minX >= capsuleInset)
+            if sourceFrame.midX < capsuleBounds.midX {
+                #expect(visualBounds.minX >= capsuleBounds.minX + capsuleInset)
             } else {
-                #expect(visualBounds.maxX <= controlWidth - capsuleInset)
+                #expect(visualBounds.maxX <= capsuleBounds.maxX - capsuleInset)
             }
         }
+    }
+
+    @Test("T278: offscreen unread bloom is only rendered at rest")
+    func offscreenUnreadBloomOnlyRendersAtRest() {
+        #expect(StreamPageDotsView.shouldRenderUnreadEdgeBloom(isScrubbing: false))
+        #expect(StreamPageDotsView.shouldRenderUnreadEdgeBloom(isScrubbing: true) == false)
     }
 
     private struct RGB: Equatable {
