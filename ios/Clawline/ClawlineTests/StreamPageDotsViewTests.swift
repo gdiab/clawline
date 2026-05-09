@@ -482,6 +482,14 @@ struct StreamPageDotsViewTests {
         #expect(StreamPageDotsView.unreadEdgeBloomBlurRadius(colorScheme: .dark) == 4.5)
     }
 
+    @Test("T278: offscreen unread bloom source is inset from the capsule edge")
+    func offscreenUnreadBloomSourceInsetsTowardCapsuleInterior() {
+        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .leading, layoutDirection: .leftToRight) > 0)
+        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .trailing, layoutDirection: .leftToRight) < 0)
+        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .leading, layoutDirection: .rightToLeft) < 0)
+        #expect(StreamPageDotsView.unreadEdgeBloomOffset(edge: .trailing, layoutDirection: .rightToLeft) > 0)
+    }
+
     private struct RGB: Equatable {
         let red: CGFloat
         let green: CGFloat

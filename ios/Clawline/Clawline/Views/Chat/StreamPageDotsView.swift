@@ -12,6 +12,7 @@ import UIKit
 
 struct StreamPageDotsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.layoutDirection) private var layoutDirection
 
     let sessionKeys: [String]
     let activeSessionKey: String
@@ -43,6 +44,17 @@ struct StreamPageDotsView: View {
     }
     static func unreadEdgeBloomOpacity(colorScheme: ColorScheme) -> Double {
         0.40
+    }
+    static func unreadEdgeBloomOffset(edge: HorizontalEdge, layoutDirection: LayoutDirection) -> CGFloat {
+        let inset: CGFloat = 4
+        switch (edge, layoutDirection) {
+        case (.leading, .leftToRight), (.trailing, .rightToLeft):
+            return inset
+        case (.trailing, .leftToRight), (.leading, .rightToLeft):
+            return -inset
+        @unknown default:
+            return edge == .leading ? inset : -inset
+        }
     }
 
     private var activeIndex: Int {
@@ -305,8 +317,8 @@ struct StreamPageDotsView: View {
             .frame(width: controlWidth, height: Self.controlHeight)
             .background {
                 unreadEdgeBloomOverlay
-                    .mask(Capsule())
                     .blur(radius: Self.unreadEdgeBloomBlurRadius(colorScheme: colorScheme))
+                    .mask(Capsule())
                     .allowsHitTesting(false)
             }
 #if !os(visionOS)
@@ -580,7 +592,7 @@ struct StreamPageDotsView: View {
                 .frame(width: 18, height: 16)
         }
         .frame(width: 20, height: 18)
-        .offset(x: edge == .leading ? -4 : 4)
+        .offset(x: Self.unreadEdgeBloomOffset(edge: edge, layoutDirection: layoutDirection))
     }
 
     static func scrubStartCandidateIndex(
