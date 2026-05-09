@@ -39,11 +39,11 @@ struct StreamPageDotsView: View {
     private static let minimumHitTargetHeight: CGFloat = 44
     private static let scrubTapSuppressionDuration: TimeInterval = 0.45
     private static let scrubWaveLiftPerScalePoint: CGFloat = 20
-    private static let unreadEdgeBloomSourceSize = CGSize(width: 14, height: 9)
-    private static let unreadEdgeBloomBorderClearance: CGFloat = 9
+    private static let unreadEdgeBloomSourceSize = CGSize(width: 14, height: 6)
+    private static let unreadEdgeBloomBorderClearance: CGFloat = 6.5
     static let controlHeight: CGFloat = 23
     static func unreadEdgeBloomBlurRadius(colorScheme: ColorScheme) -> CGFloat {
-        colorScheme == .dark ? 4.5 : 4.0
+        4.0
     }
     static func unreadEdgeBloomOpacity(colorScheme: ColorScheme) -> Double {
         0.40
