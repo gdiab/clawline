@@ -488,8 +488,8 @@ struct StreamPageDotsViewTests {
     func offscreenUnreadEdgeBloomUsesBlur() {
         #expect(StreamPageDotsView.unreadEdgeBloomOpacity(colorScheme: .light) == 0.40)
         #expect(StreamPageDotsView.unreadEdgeBloomOpacity(colorScheme: .dark) == 0.40)
-        #expect(StreamPageDotsView.unreadEdgeBloomBlurRadius(colorScheme: .light) == 4.0)
-        #expect(StreamPageDotsView.unreadEdgeBloomBlurRadius(colorScheme: .dark) == 4.0)
+        #expect(StreamPageDotsView.unreadEdgeBloomBlurRadius(colorScheme: .light) == 3.5)
+        #expect(StreamPageDotsView.unreadEdgeBloomBlurRadius(colorScheme: .dark) == 3.5)
     }
 
     @Test("T278: offscreen unread bloom is positioned inside the glass capsule")
@@ -529,10 +529,10 @@ struct StreamPageDotsViewTests {
             let capsuleInset = Self.capsuleHorizontalInset(at: visualBounds.minY)
             if sourceFrame.midX < capsuleBounds.midX {
                 #expect(visualBounds.minX >= capsuleBounds.minX + capsuleInset)
-                #expect(sourceFrame.minX == capsuleBounds.minX + 6.5)
+                #expect(sourceFrame.minX == capsuleBounds.minX + 5)
             } else {
                 #expect(visualBounds.maxX <= capsuleBounds.maxX - capsuleInset)
-                #expect(sourceFrame.maxX == capsuleBounds.maxX - 6.5)
+                #expect(sourceFrame.maxX == capsuleBounds.maxX - 9)
             }
         }
     }

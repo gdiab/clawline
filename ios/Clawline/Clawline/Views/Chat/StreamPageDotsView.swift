@@ -39,11 +39,12 @@ struct StreamPageDotsView: View {
     private static let minimumHitTargetHeight: CGFloat = 44
     private static let scrubTapSuppressionDuration: TimeInterval = 0.45
     private static let scrubWaveLiftPerScalePoint: CGFloat = 20
-    private static let unreadEdgeBloomSourceSize = CGSize(width: 14, height: 6)
-    private static let unreadEdgeBloomBorderClearance: CGFloat = 6.5
+    private static let unreadEdgeBloomSourceSize = CGSize(width: 14, height: 4)
+    private static let unreadEdgeBloomLeftBorderClearance: CGFloat = 5
+    private static let unreadEdgeBloomRightBorderClearance: CGFloat = 9
     static let controlHeight: CGFloat = 23
     static func unreadEdgeBloomBlurRadius(colorScheme: ColorScheme) -> CGFloat {
-        4.0
+        3.5
     }
     static func unreadEdgeBloomOpacity(colorScheme: ColorScheme) -> Double {
         0.40
@@ -86,19 +87,19 @@ struct StreamPageDotsView: View {
         layoutDirection: LayoutDirection,
         capsuleBounds: CGRect
     ) -> CGFloat {
-        let nearLeadingEdgeCenter = capsuleBounds.minX
-            + unreadEdgeBloomBorderClearance
+        let nearLeftEdgeCenter = capsuleBounds.minX
+            + unreadEdgeBloomLeftBorderClearance
             + (unreadEdgeBloomSourceSize.width / 2)
-        let nearTrailingEdgeCenter = capsuleBounds.maxX
-            - unreadEdgeBloomBorderClearance
+        let nearRightEdgeCenter = capsuleBounds.maxX
+            - unreadEdgeBloomRightBorderClearance
             - (unreadEdgeBloomSourceSize.width / 2)
         switch (edge, layoutDirection) {
         case (.leading, .leftToRight), (.trailing, .rightToLeft):
-            return nearLeadingEdgeCenter
+            return nearLeftEdgeCenter
         case (.trailing, .leftToRight), (.leading, .rightToLeft):
-            return nearTrailingEdgeCenter
+            return nearRightEdgeCenter
         @unknown default:
-            return edge == .leading ? nearLeadingEdgeCenter : nearTrailingEdgeCenter
+            return edge == .leading ? nearLeftEdgeCenter : nearRightEdgeCenter
         }
     }
 
