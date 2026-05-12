@@ -187,6 +187,10 @@ struct StreamPageDotsView: View {
             )
     }
 
+    static func chromeControlWidth(baseControlWidth: CGFloat, scrubFieldWidth: CGFloat) -> CGFloat {
+        max(baseControlWidth, scrubFieldWidth)
+    }
+
     struct ScrubLayoutMetrics: Equatable {
         let scrubFieldWidth: CGFloat
         let magnificationRadius: CGFloat
@@ -292,8 +296,11 @@ struct StreamPageDotsView: View {
     }
 
     private var controlBody: some View {
-        let controlWidth = baseControlWidth
         let scrubFieldWidth = scrubMetrics.scrubFieldWidth
+        let controlWidth = Self.chromeControlWidth(
+            baseControlWidth: baseControlWidth,
+            scrubFieldWidth: scrubFieldWidth
+        )
         return ZStack(alignment: .bottom) {
             dockChrome(controlWidth: controlWidth)
                 .frame(maxHeight: .infinity, alignment: .bottom)

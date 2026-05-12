@@ -337,6 +337,44 @@ struct StreamPageDotsViewTests {
         #expect(active.maximumScale > rest.maximumScale)
     }
 
+    @Test("T278: scrub-expanded right-edge dots remain inside the glass capsule")
+    func scrubExpandedRightEdgeDotsRemainInsideGlassCapsule() {
+        let baseControlWidth = StreamPageDotsView.requiredControlWidth(
+            visibleDotCount: 11,
+            includesOverflowIndicators: true
+        )
+        let metrics = StreamPageDotsView.scrubLayoutMetrics(
+            totalSessionCount: 40,
+            visibleDotCount: 11,
+            controlWidth: baseControlWidth,
+            maxWidth: baseControlWidth,
+            isScrubbing: true
+        )
+        let visibleDotCount = StreamPageDotsView.fittingVisibleDotCount(
+            totalSessionCount: 40,
+            maxWidth: metrics.scrubFieldWidth
+        )
+        let visibleDotIndices = Array(20..<(20 + visibleDotCount))
+        let centers = StreamPageDotsView.visibleDotCenters(
+            totalSessionCount: 40,
+            visibleDotIndices: visibleDotIndices,
+            fieldWidth: metrics.scrubFieldWidth
+        )
+        let chromeWidth = StreamPageDotsView.chromeControlWidth(
+            baseControlWidth: baseControlWidth,
+            scrubFieldWidth: metrics.scrubFieldWidth
+        )
+        let chromeMinX = (metrics.scrubFieldWidth - chromeWidth) / 2
+        let chromeMaxX = chromeMinX + chromeWidth
+        let centersOutsideChrome = centers.filter {
+            $0.centerX < chromeMinX || $0.centerX > chromeMaxX
+        }
+
+        #expect(chromeWidth > baseControlWidth)
+        #expect(visibleDotIndices.last ?? 0 < 39)
+        #expect(centersOutsideChrome.isEmpty)
+    }
+
     @Test("T257: scrub magnification uses a shorter tail with a wider central spike")
     func scrubMagnificationFallsOffWithDistance() {
         let metrics = StreamPageDotsView.scrubLayoutMetrics(
